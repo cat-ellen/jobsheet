@@ -121,9 +121,9 @@
           <label for="jobUrl">Full URL</label>
           <input id="jobUrl" type="url" placeholder="https://...">
           <p class="hint">Paste the full job advertisement link here and it will be shortened automatically.</p>
-          <label for="existingTinyUrl">TinyURL link (optional)</label>
-          <input id="existingTinyUrl" type="url" placeholder="https://tinyurl.com/...">
-          <p class="hint">If you already have a TinyURL, leave the full URL box blank and paste it here.</p>
+          <label for="existingTinyUrl">Already-shortened URL (optional)</label>
+          <input id="existingTinyUrl" type="url" placeholder="https://jobsnap.link/... or another short link">
+          <p class="hint">If you already have a shortened link from any service, leave the full URL box blank and paste it here.</p>
           <button class="primary wide" id="addButton" type="submit">Add vacancy</button>
           <div id="formStatus" class="status" role="status" aria-live="polite"></div>
         </form>
@@ -173,7 +173,7 @@
     const $ = (id) => document.getElementById(id);
     const vacancies = [];
     let pendingVacancy = null;
-    let lastShortener = 'https://tinyurl.com';
+    let lastShortener = 'https://short.io/';
     document.querySelectorAll('input[name="employmentType"]').forEach(option => {
   option.addEventListener('change', () => {
     const isOther = option.checked && option.value === 'Other';
@@ -197,6 +197,7 @@
       return u.href;
     }
     async function shortenUrl(url) {
+  // Always call the absolute Netlify Function URL: this frontend is hosted on GitHub Pages.
   const response = await fetch(
     'https://job-vacancy-generator.netlify.app/.netlify/functions/shorten',
     {
@@ -208,13 +209,21 @@
     }
   );
 
-  const result = await response.json();
-
-  if (!response.ok || !result.shortUrl) {
-    throw new Error(result.error || 'TinyURL shortening failed.');
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error('The shortening service returned an unreadable response.');
   }
 
-  return safeUrl(result.shortUrl);
+  if (!response.ok || !result.shortUrl) {
+    throw new Error(result.error || 'Both automatic shortening services failed.');
+  }
+
+  return {
+    shortUrl: safeUrl(result.shortUrl),
+    provider: result.provider || 'automatic shortener'
+  };
 }
     function makeQrData(url, size=200) {
       const holder = document.createElement('div');
@@ -225,13 +234,13 @@
       if (img && img.src.startsWith('data:')) return img.src;
       throw new Error('Could not create a QR code.');
     }
-    function addVacancy(v, shortUrl) {
+    function addVacancy(v, shortUrl, successMessage = 'Vacancy added successfully.') {
       const qr = makeQrData(shortUrl);
       vacancies.push({...v, shortUrl, qr});
       render();
       $('vacancyForm').reset();
       $('jobTitle').focus();
-      setStatus('Vacancy added successfully.', 'ok');
+      setStatus(successMessage, 'ok');
     }
     function openManualModal(v) {
       pendingVacancy = v;
@@ -324,20 +333,25 @@ employment.textContent = v.employmentType;
         if (fullUrlInput) {
           // A full URL takes priority and is shortened automatically.
           v.longUrl = safeUrl(fullUrlInput);
-          setStatus('Creating TinyURL link…');
+          setStatus('Creating jobsnap.link…');
 
           try {
-            const shortUrl = await shortenUrl(v.longUrl);
-            addVacancy(v, shortUrl);
+            const shortened = await shortenUrl(v.longUrl);
+            const providerLabel = shortened.provider === 'shortio'
+              ? 'Short.io (jobsnap.link)'
+              : shortened.provider === 'tinyurl'
+                ? 'TinyURL fallback'
+                : shortened.provider;
+            addVacancy(v, shortened.shortUrl, `Vacancy added using ${providerLabel}.`);
           } catch (error) {
-            console.error('TinyURL shortening error:', error);
+            console.error('Automatic URL shortening error:', error);
             console.error('Error details:', {
               name: error.name,
               message: error.message,
               stack: error.stack
             });
 
-            setStatus('Shortening failed: ' + error.message, 'error');
+            setStatus('Automatic shortening failed: ' + error.message, 'error');
             openManualModal(v);
           }
         } else {
