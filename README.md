@@ -1,2 +1,2 @@
-# job-vacancy-generator
-Job vacancy QR code generator
+# JobSheet
+Job vacancy QR code generator & link shortener
