@@ -10,7 +10,6 @@ function response(statusCode, body, origin) {
     "Vary": "Origin"
   };
 
-  // Only the published GitHub Pages frontend is allowed to read function responses.
   if (origin === ALLOWED_ORIGIN) {
     headers["Access-Control-Allow-Origin"] = ALLOWED_ORIGIN;
   }
@@ -22,9 +21,9 @@ function response(statusCode, body, origin) {
   };
 }
 
-async function readJson(response) {
+async function readJson(apiResponse) {
   try {
-    return await response.json();
+    return await apiResponse.json();
   } catch {
     return {};
   }
@@ -49,8 +48,12 @@ function validateOriginalUrl(value) {
   return parsed.href;
 }
 
-async function createShortIoLink(originalURL, apiKey) {
-  if (!apiKey) throw new Error("SHORTIO_API_KEY is not configured.");
+async function createShortIoLink(originalURL) {
+  const apiKey = process.env.SHORTIO_API_KEY;
+
+  if (!apiKey) {
+    throw new Error("SHORTIO_API_KEY is not configured in Netlify.");
+  }
 
   const apiResponse = await fetch("https://api.short.io/links", {
     method: "POST",
@@ -71,15 +74,21 @@ async function createShortIoLink(originalURL, apiKey) {
 
   if (!apiResponse.ok || !shortUrl) {
     throw new Error(
-      data.message || data.error || `Short.io returned HTTP ${apiResponse.status}.`
+      data.message ||
+      data.error ||
+      `Short.io returned HTTP ${apiResponse.status}.`
     );
   }
 
   return shortUrl;
 }
 
-async function createTinyUrl(originalURL, token) {
-  if (!token) throw new Error("TINYURL_API_TOKEN is not configured.");
+async function createTinyUrl(originalURL) {
+  const token = process.env.TINYURL_API_TOKEN;
+
+  if (!token) {
+    throw new Error("TINYURL_API_TOKEN is not configured in Netlify.");
+  }
 
   const apiResponse = await fetch("https://api.tinyurl.com/create", {
     method: "POST",
@@ -98,7 +107,9 @@ async function createTinyUrl(originalURL, token) {
 
   if (!apiResponse.ok || !shortUrl) {
     throw new Error(
-      data.errors?.[0]?.message || data.message || `TinyURL returned HTTP ${apiResponse.status}.`
+      data.errors?.[0]?.message ||
+      data.message ||
+      `TinyURL returned HTTP ${apiResponse.status}.`
     );
   }
 
@@ -110,51 +121,65 @@ exports.handler = async (event) => {
 
   if (event.httpMethod === "OPTIONS") {
     if (origin && origin !== ALLOWED_ORIGIN) {
-      return response(403, { error: "Origin not allowed." }, origin);
+      return response(403, {
+        error: "Origin not allowed."
+      }, origin);
     }
+
     return response(204, "", origin);
   }
 
   if (origin && origin !== ALLOWED_ORIGIN) {
-    return response(403, { error: "Origin not allowed." }, origin);
+    return response(403, {
+      error: "Origin not allowed."
+    }, origin);
   }
 
   if (event.httpMethod !== "POST") {
-    return response(405, { error: "Method not allowed." }, origin);
+    return response(405, {
+      error: "Method not allowed."
+    }, origin);
   }
 
   let originalURL;
+  let provider;
+
   try {
     const payload = JSON.parse(event.body || "{}");
+
     originalURL = validateOriginalUrl(payload.url);
+    provider = payload.provider || "tinyurl";
+
+    if (!["tinyurl", "shortio"].includes(provider)) {
+      throw new Error("Unsupported shortening provider.");
+    }
+
   } catch (error) {
-    return response(400, { error: error.message || "Invalid request." }, origin);
+    return response(400, {
+      error: error.message || "Invalid request."
+    }, origin);
   }
 
-  let shortIoError;
   try {
-    const shortUrl = await createShortIoLink(originalURL, process.env.SHORTIO_API_KEY);
-    return response(200, { shortUrl, provider: "shortio" }, origin);
-  } catch (error) {
-    shortIoError = error;
-    console.warn("Short.io failed; trying TinyURL fallback:", error.message);
-  }
+    const shortUrl = provider === "shortio"
+      ? await createShortIoLink(originalURL)
+      : await createTinyUrl(originalURL);
 
-  try {
-    const shortUrl = await createTinyUrl(originalURL, process.env.TINYURL_API_TOKEN);
-    return response(200, { shortUrl, provider: "tinyurl" }, origin);
-  } catch (tinyUrlError) {
-    console.error("Both URL shorteners failed.", {
-      shortio: shortIoError?.message,
-      tinyurl: tinyUrlError.message
-    });
+    return response(200, {
+      shortUrl,
+      provider
+    }, origin);
+
+  } catch (error) {
+    console.error(
+      `${provider} URL shortening failed:`,
+      error.message
+    );
 
     return response(502, {
-      error: "Short.io and TinyURL were both unable to shorten this link. Please use the manual-entry option.",
-      details: {
-        shortio: shortIoError?.message || "Unknown Short.io error.",
-        tinyurl: tinyUrlError.message
-      }
+      error: error.message ||
+        `${provider} could not shorten this link.`,
+      provider
     }, origin);
   }
 };
