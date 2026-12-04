@@ -95,7 +95,7 @@
 
     <div class="layout">
       <section class="panel">
-        <label for="clientName">Page Header (optional)</label>
+        <label for="clientName">Page ID (optional)</label>
         <input id="clientName" placeholder="e.g. Alex" autocomplete="off">
 
         <div style="height:1px;background:#edf0ed;margin:22px 0"></div>
@@ -104,9 +104,9 @@
           <label for="jobTitle">Job title</label>
           <input id="jobTitle" required maxlength="100" placeholder="e.g. Administration Assistant">
           <label for="company">Company</label>
-          <input id="company" required maxlength="100" placeholder="e.g. Example Company">
+          <input id="company" required maxlength="100" placeholder="e.g. Coles">
           <label for="location">Location</label>
-          <input id="location" required maxlength="100" placeholder="e.g. Dandenong, VIC">
+          <input id="location" required maxlength="100" placeholder="e.g. Melbourne">
           <label>Employment type</label>
 <div class="employment-options">
   <label><input type="radio" name="employmentType" value="Full time" checked> Full time</label>
@@ -121,9 +121,9 @@
           <label for="jobUrl">Full URL</label>
           <input id="jobUrl" type="url" placeholder="https://...">
           <p class="hint">Paste the full job advertisement link here and it will be shortened automatically.</p>
-          <label for="existingTinyUrl">Already-shortened URL (optional)</label>
-          <input id="existingTinyUrl" type="url" placeholder="https://jobsnap.link/... or another short link">
-          <p class="hint">If you already have a shortened link from any service, leave the full URL box blank and paste it here.</p>
+          <label for="existingTinyUrl">Pre-shortened URL (optional)</label>
+          <input id="existingTinyUrl" type="url" placeholder="https://tinyurl...">
+          <p class="hint">If you already have a shortened link, leave the full URL box blank and paste it here.</p>
           <button class="primary wide" id="addButton" type="submit">Add vacancy</button>
           <div id="formStatus" class="status" role="status" aria-live="polite"></div>
         </form>
