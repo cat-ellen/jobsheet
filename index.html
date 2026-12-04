@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JobSnap</title>
   <style>
+    @import url('https://fonts.googleapis.com/css2?family=Rancho&display=swap');
     :root { --ink:#202923; --muted:#68736c; --green:#286b49; --pale:#edf4ef; --bg:#f6f8f6; --white:#fff; --red:#a3332a; }
     * { box-sizing:border-box; }
     body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
@@ -51,6 +52,7 @@
     .modal-error { min-height:18px; color:var(--red); font-size:12px; margin-top:7px; }
     .modal-top { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
     .close { background:transparent; color:var(--muted); font-size:22px; padding:0 4px; line-height:1; }
+    
     @media (max-width:760px) { .layout { grid-template-columns:1fr; } header { align-items:flex-start; flex-direction:column; } }
     @media print { body { background:white; } .wrap, header, .layout, .footer-note, .modal-backdrop { display:none !important; } }
     body {
@@ -81,6 +83,14 @@
 #otherEmploymentWrap[hidden] {
   display: none;
 }
+
+    
+    .rancho-regular {
+  font-family: "Rancho", cursive;
+  font-weight: 400;
+  font-style: normal;
+}
+
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -88,7 +98,7 @@
 <body>
   <main class="wrap">
     <header>
-      <div>
+      <div class="rancho-regular">
         <h1>JobSnap</h1>
       </div>
     </header>
